@@ -1,15 +1,15 @@
-Logstash增量同步DB数据
-背景
-1、核心数据OpenAPI复用、通用查询
-2、数据聚合查询性能问题
-3、核心基础数据低成本开发、高可用维护
+## Logstash增量同步DB数据
+### 背景
+* 核心数据OpenAPI复用、通用查询
+* 数据聚合查询性能问题
+* 核心基础数据低成本开发、高可用维护
 分阶段引入索引引擎
 不足：不能完全实时、Logstash支持到1分钟场景。
             实时可以单独写ES实现
-一、介绍
+### 一、介绍
 Logstash 是一个开源的数据收集引擎，它具有备实时数据传输能力。它可以统一过滤来自不同源的数据，并按照开发者的制定的规范输出到目的地。本节内容根据我们业务实际需要，介绍从 mysql 导入数据到 Elasticsearch
 
-二、安装
+### 二、安装
 Logstash:官网下载地址
 1、Logstash 依赖JDK1.8，确保JDK环境正确。
 2、下载和Elasticsearch对应的Logstash版本
@@ -18,12 +18,12 @@ Logstash:官网下载地址
 
 输出为下面log时表示 Logstash 运行正常：
 
-三、使用
+### 三、使用
 在生产环境中，Logstash可以需要配置多个输入、过滤器和输出插件。
 通常采用配置文件的方法进行配置管理:
 
 根据不同业务需求配置对接的 输入、过滤器和输出。
-四、Mysql导入ES配置
+### 四、Mysql导入ES配置
 输入插件
 输入插件允许一个特定的事件源可以读取到 Logstash 管道中，配置在 input {} 中，且可以设置多个。
 1、下载mysql驱动包
@@ -40,7 +40,7 @@ Logstash:官网下载地址
 执行导入
 在logstash目录下执行命令，完成数据的导入：
 
-五、增量更新
+### 五、增量更新
 如果需要进行增量更新，就需要对SQL进行一些修改。
 基于时间的增量更新
 1、首先要在数据库字段里增加记录修改日期时间的字段。
@@ -59,7 +59,7 @@ Logstash:官网下载地址
 同步更新除了支持根据时间同步外，还支持根据某自增列(如：自增ID)字段的变化进行同步。
 示例内容如下:
 
-六、多表导入
+### 六、多表导入
 实现多张数据表导入到 Elasticsearch 中
 通过多个jdbc来实现，需要在每一个jdbc配置项中加入 type 配置，然后 elasticsearch 配置项中加入 document_type => “%{type}”
 
@@ -69,36 +69,35 @@ https://www.elastic.co/guide/en/logstash/7.2/plugins-inputs-jdbc.html
 https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html
 https://www.elastic.co/guide/en/logstash/6.6/docker.html
 
+```
 docker es
 -d 后台启动
 docker run -d -p 9200:9200 -p 9300:9300 -e "discovery.type=single-node" --name elasticsearch -v ~/elastic_data:/usr/share/elasticsearch/data docker.elastic.co/elasticsearch/elasticsearch:6.6.2
-
 docker logstash
 docker run -p 5043:5043 --link elasticsearch  -it  docker.elastic.co/logstash/logstash:6.6.2
-
 docker build  -t datasearch:v1  .  
-
+```
+```
 docker run -p 5043:5043 --link elasticsearch  -it  datasearch:v1
 docker run  -d -v ~/logstash_data:/usr/share/logstash/logstashconf/run_metadata/ -p 5043:5043 --link elasticsearch  --link mysql -it --name logstash-demo  datasearch:v1
+```
 
-
-七、Mysql Docker安装
+### 七、Mysql Docker安装
+```
 1、 docker pull mysql:5.5.62
 2、docker run -itd --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=root mysql:5.5.62 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 3、create database logstash
 mysql -h localhost -uroot -p
 4、
+```
 
 
 
 实际项目的 Demo
-
+```
 - pipeline.id: vv_return_order_qa
-
   path.config: "/home/zjdev/app/logstash/config/pipeline.d/vv_return_order_qa.cfg"
-
 #线上配置
-
 - pipeline.id: vv_community
 
   path.config: "/home/zjdev/app/logstash/config/pipeline.d/vv_community.cfg"
@@ -127,14 +126,8 @@ mysql -h localhost -uroot -p
 
   path.config: "/home/zjdev/app/logstash/config/pipeline.d/vv_actsku.cfg"
 
-  
-
-  
-
-  
-
-cfg
-
+```
+```
  
 
   input{
@@ -224,98 +217,4 @@ document_id => "%{act_id}"
 }
 
  
-
- 
-
- 
-
- 
-
-input{
-
-jdbc{
-
-id => "vv_district"
-
-jdbc_driver_library => "/home/zjdev/app/mysql-jdbc/mysql-connector-java-5.1.47-bin.jar"
-
-jdbc_driver_class => "com.mysql.jdbc.Driver"
-
-jdbc_connection_string => "jdbc:mysql://rr-2zewuhlndx6nj09a3367.mysql.rds.aliyuncs.com:3306/vvshop_goods"
-
-jdbc_user => "yyread"
-
-jdbc_password => "qMbuI6jxhcf4Dc4HnT"
-
-schedule => "* * * * *"
-
-clean_run => false
-
-use_column_value => true
-
-tracking_column => update_time
-
-record_last_run => true
-
-last_run_metadata_path => "/home/zjdev/app/logstash/run_metadata/vv_district.track"
-
-statement => "SELECT district_id,district_code,district_level,parent_district_code,district_name,district_short_name,district_full_name,longitude,latitude,first_letter,service_status,created_by,created_time,updated_by,updated_time,update_time FROM vv_district WHERE UNIX_TIMESTAMP(update_time) > :sql_last_value"
-
-}
-
- 
-
-}
-
- 
-
-filter {
-
-json {
-
-    source => "message"
-
-        }
-
-# mutate{
-
-# convert => [
-
-#   "store_status","integer"
-
-# ]
-
-# }
-
-}
-
- 
-
-output {
-
-# stdout {
-
-#        codec => json_lines
-
-# }
-
- 
-
-elasticsearch {
-
-hosts => ["10.111.11.79:9200","10.111.11.80:9200","10.111.11.81:9200"]
-
-index => "vv_district"
-
-document_id => "%{district_id}"
-
-template_overwrite => true
-
-}
-
-}
-
- 
-
-
-
+```
