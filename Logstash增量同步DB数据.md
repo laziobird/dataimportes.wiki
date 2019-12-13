@@ -127,94 +127,42 @@ mysql -h localhost -uroot -p
   path.config: "/home/zjdev/app/logstash/config/pipeline.d/vv_actsku.cfg"
 
 ```
+#### 管道Demo配置
 ```
- 
-
-  input{
-
-jdbc{
-
-id => "vv_act"
-
-jdbc_driver_library => "/home/zjdev/app/mysql-jdbc/mysql-connector-java-5.1.47-bin.jar"
-
-jdbc_driver_class => "com.mysql.jdbc.Driver"
-
-jdbc_connection_string => "jdbc:mysql://rr-2ze6vlj42x086t925.mysql.rds.aliyuncs.com:3306/vvshop_goods"
-
-jdbc_user => "dbreader"
-
-jdbc_password => "BC9t0Qi7WxZlhet"
-
-schedule => "* * * * *"
-
-clean_run => false
-
-use_column_value => true
-
-tracking_column => update_time
-
-tracking_column_type => timestamp
-
-record_last_run => true
-
-jdbc_paging_enabled => true
-
-jdbc_page_size => 1000
-
-last_run_metadata_path => "/home/zjdev/app/logstash/run_metadata/vv_act.track"
-
-statement => " select act.update_time, act.act_name, act.community_id , stock.up_down as stock_up_down ,act.up_down , spu.up_down as spu_up_down, act.act_id , act.spu_id , act.stock_id , act.spu_name , act.spu_image , act.market_price , act.display_time , act.begin_time , act.end_time , act.expect_time , act.limit_num , act.limit_member_num ,act.limit_order_num , act.act_type*1 as act_type, act.stock_type , act.limit_stock_num*1.0 as limit_stock_num, spu.category_id , spu.spu_describe , act.act_sort, act.platform_rate, act.has_explain , act.explain_title , act.explain_content , act.create_time from vv_community_activity act inner join vv_stock_spu stock on act.stock_id = stock.stock_id and act.spu_id = stock.spu_id inner join vv_spu spu on act.spu_id = spu.spu_id where  act.update_time > :sql_last_value  "
+input{
+  	jdbc{
+		id => "tab_staff_education"
+		jdbc_driver_library => "/usr/share/logstash/logstashconf/mysql5/mysql-connector-java-5.1.47.jar"
+		jdbc_driver_class => "com.mysql.jdbc.Driver"
+		jdbc_connection_string => "jdbc:mysql://127.0.0.1:3306/logstash"
+		jdbc_user => "root"
+		jdbc_password => "root"
+		schedule => "* * * * *"
+		clean_run => false
+		use_column_value => true
+		tracking_column => last_update
+		tracking_column_type => timestamp
+		record_last_run => true
+		last_run_metadata_path => "/usr/share/logstash/logstashconf/run_metadata/tab_staff_education.track"
+		statement => "SELECT id,companyId,major,last_update FROM tab_staff_education WHERE last_update > :sql_last_value"
+  	}
 
 }
 
-}
-
- 
-
- 
 
 filter {
-
-mutate{
-
-convert => {
-
-  "limit_stock_num" => "float"
-
+	json {
+    		source => "message"
+        }
 }
-
-}
-
-}
-
- 
-
- 
 
 output {
-
-stdout {
-
-        codec => json_lines
-
+	elasticsearch {
+		hosts => ["elasticsearch:9200"]
+		index => "tab_staff_education"
+		document_id => "%{id}"
+		template_overwrite => true
+	}
 }
 
- 
-
-elasticsearch {
-
-hosts => ["10.111.11.79:9200","10.111.11.80:9200","10.111.11.81:9200"]
-
-index => "vv_act"
-
-document_id => "%{act_id}"
-
-  template_overwrite => true
-
-}
-
-}
-
- 
 ```
