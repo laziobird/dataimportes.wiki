@@ -11,10 +11,17 @@ Logstash 是一个开源的数据收集引擎，它具有备实时数据传输�
 
 ### 二、安装
 Logstash:官网下载地址
-1、Logstash 依赖JDK1.8，确保JDK环境正确。
-2、下载和Elasticsearch对应的Logstash版本
-3、测试
-解压后执行下面命令
+1、Docker Elasticsearch 安装、启动
+```
+-d 后台启动
+docker run -d -p 9200:9200 -p 9300:9300 -e "discovery.type=single-node" --name elasticsearch -v ~/elastic_data:/usr/share/elasticsearch/data docker.elastic.co/elasticsearch/elasticsearch:6.6.2
+```
+2、Docker Logstash 安装、启动
+```
+-d 后台启动
+docker build  -t datasearch:v1  .  
+docker run  -d -v ~/logstash_data:/usr/share/logstash/logstashconf/run_metadata/ -p 5043:5043 --link elasticsearch  --link mysql -it --name logstash-demo  datasearch:v1
+```
 
 输出为下面log时表示 Logstash 运行正常：
 
@@ -69,18 +76,6 @@ https://www.elastic.co/guide/en/logstash/7.2/plugins-inputs-jdbc.html
 https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html
 https://www.elastic.co/guide/en/logstash/6.6/docker.html
 
-```
-docker es
--d 后台启动
-docker run -d -p 9200:9200 -p 9300:9300 -e "discovery.type=single-node" --name elasticsearch -v ~/elastic_data:/usr/share/elasticsearch/data docker.elastic.co/elasticsearch/elasticsearch:6.6.2
-docker logstash
-docker run -p 5043:5043 --link elasticsearch  -it  docker.elastic.co/logstash/logstash:6.6.2
-docker build  -t datasearch:v1  .  
-```
-```
-docker run -p 5043:5043 --link elasticsearch  -it  datasearch:v1
-docker run  -d -v ~/logstash_data:/usr/share/logstash/logstashconf/run_metadata/ -p 5043:5043 --link elasticsearch  --link mysql -it --name logstash-demo  datasearch:v1
-```
 
 ### 七、Mysql Docker安装
 ```
@@ -88,7 +83,6 @@ docker run  -d -v ~/logstash_data:/usr/share/logstash/logstashconf/run_metadata/
 2、docker run -itd --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=root mysql:5.5.62 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 3、create database logstash
 mysql -h localhost -uroot -p
-4、
 ```
 
 
