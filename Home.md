@@ -32,17 +32,17 @@ docker run  -d -v ~/logstash_data:/usr/share/logstash/logstashconf/run_metadata/
 
 根据不同业务需求配置对接的 输入、过滤器和输出。
 ### 四、Mysql导入ES配置
-输入插件
+#### 输入插件
 输入插件允许一个特定的事件源可以读取到 Logstash 管道中，配置在 input {} 中，且可以设置多个。
-1、下载mysql驱动包
+1. 下载mysql驱动包
 由于是从mysql导入数据，这里先下载java连接mysql的驱动包，具体版本通过mysql版本确定。
 这里下载 mysql-connector-java-XXX.jar 放置到logstash\mysql 目录
-2、配置文件编辑
+1. 配置文件编辑
 新建配置文件 jdbc.conf 并编辑，名称可以自定义:
 
-输出插件
+#### 输出插件
 输出插件将事件数据发送到特定的目的地，配置在 output {} 中，且可以设置多个。
-1、编辑配置文件
+1. 编辑配置文件
 还是上面那个配置文件 jdbc.conf，增加输出项：
 
 执行导入
@@ -51,12 +51,12 @@ docker run  -d -v ~/logstash_data:/usr/share/logstash/logstashconf/run_metadata/
 ### 五、增量更新
 如果需要进行增量更新，就需要对SQL进行一些修改。
 基于时间的增量更新
-1、首先要在数据库字段里增加记录修改日期时间的字段。
-2、修改sql：
+1. 首先要在数据库字段里增加记录修改日期时间的字段。
+1. 修改sql：
 :sql_last_value 为上一次更新的最后时刻。
 更新的前提是必须满足: cc.modifydate > :sql_last_value 。即如果mysql的时间修改为小于sql_last_value的时刻值，是无法进行同步的。
 注意:如果你的语句比较复杂，cc.modifydate > :sql_last_value 一定要写在WHERE后面，然后接AND即可。
-3、我们的基于时间更新自定义脚本
+1. 我们的基于时间更新自定义脚本
 默认 sql_last_value 记录的是上一次执行的最后时刻，我们只需要在sql中指定 cc.modifydate > :sql_last_value 就应该可以达成效果，但我这边测试还是每次都全部导入一遍，后来只能采用自定义字段的方式来进行操作。\
 自定义字段原理解析：
 在配置文件中有 use_column_value 字段，决定是否需要记录某个column 的值,如果不配置此项的话，默认 track 的是 timestamp 的值。也就是说 :sql_last_value 记录的是上一次执行的最后时刻。
@@ -65,13 +65,25 @@ docker run  -d -v ~/logstash_data:/usr/share/logstash/logstashconf/run_metadata/
 基于其他字段增量更新
 同步更新除了支持根据时间同步外，还支持根据某自增列(如：自增ID)字段的变化进行同步。
 示例内容如下:
+```
+input {
+  jdbc {
+    use_column_value => true
+    # 指定记录执行的最后一个id字段的值
+    tracking_column => id
+    statement => "SELECT * from cc where cc.id >= :sql_last_value"
+  }
+}
 
+output {
+}
+```
 
 ### 六、参考资料
 
-https://www.elastic.co/guide/en/logstash/7.2/plugins-inputs-jdbc.html
-https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html
-https://www.elastic.co/guide/en/logstash/6.6/docker.html
+* https://www.elastic.co/guide/en/logstash/7.2/plugins-inputs-jdbc.html
+* https://www.elastic.co/guide/en/elasticsearch/reference/current/docker.html
+* https://www.elastic.co/guide/en/logstash/6.6/docker.html
 
 ### 七、Mysql Docker安装
 ```
