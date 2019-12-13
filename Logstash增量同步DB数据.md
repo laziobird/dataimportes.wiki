@@ -8,7 +8,7 @@
             实时可以单独写ES实现
 ### 一、介绍
 Logstash 是一个开源的数据收集引擎，它具有备实时数据传输能力。它可以统一过滤来自不同源的数据，并按照开发者的制定的规范输出到目的地。本节内容根据我们业务实际需要，介绍从 mysql 导入数据到 Elasticsearch
-
+![原理图](https://github.com/laziobird/dataimportes/blob/master/Images/basic_logstash_pipeline.png)
 ### 二、安装
 Logstash:官网下载地址
 1、Docker Elasticsearch 安装、启动
